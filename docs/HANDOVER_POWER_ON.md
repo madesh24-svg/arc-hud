@@ -5,6 +5,8 @@ Everything below was measured on real devices; where something is a guess it say
 names are deliberately left out: use placeholders such as `<TV_IP>`. Secrets (signing key, tokens) are not in this
 repository and are not described here beyond their names.
 
+Setting up access, the signing key, builds and a test TV on a new machine: see `RESUME_ON_A_NEW_MACHINE.md` first.
+
 ## 1. What ARC is (current)
 
 Two Android apps in one Gradle project, released together by CI on every push to `main` (`build-N` = version 1.0.N):

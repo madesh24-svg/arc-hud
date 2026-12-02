@@ -105,4 +105,6 @@ the user picks YES. Press OK or MENU on the HUD any time to manage it (idle time
 
 ARC LINK (TV) and the arc-link phone app control the TV from the family phones. How power-on works, what was measured on
 real TVs, what does not work and why, the plan for the next builds and how to test are in
-[docs/HANDOVER_POWER_ON.md](docs/HANDOVER_POWER_ON.md); the test tools are in `tools/`.
+[docs/HANDOVER_POWER_ON.md](docs/HANDOVER_POWER_ON.md); the test tools are in `tools/`. To pick the project up on a
+new machine (GitHub access, the signing key, building, installing, a development TV) start with
+[docs/RESUME_ON_A_NEW_MACHINE.md](docs/RESUME_ON_A_NEW_MACHINE.md).
