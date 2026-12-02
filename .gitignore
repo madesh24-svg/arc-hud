@@ -6,3 +6,6 @@ local.properties
 signing/
 *.jks
 *.p12
+
+# test credentials from tools/atv_remote.py: full control of a TV, never commit
+atvcred/

@@ -100,3 +100,9 @@ the user picks YES. Press OK or MENU on the HUD any time to manage it (idle time
 
   Otherwise it explains that the device does not allow it. RESTORE ORIGINAL puts back the previous
   screensaver and idle time.
+
+## Remote control and power-on (handover)
+
+ARC LINK (TV) and the arc-link phone app control the TV from the family phones. How power-on works, what was measured on
+real TVs, what does not work and why, the plan for the next builds and how to test are in
+[docs/HANDOVER_POWER_ON.md](docs/HANDOVER_POWER_ON.md); the test tools are in `tools/`.
