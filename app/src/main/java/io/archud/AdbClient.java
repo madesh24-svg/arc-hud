@@ -65,7 +65,8 @@ final class AdbClient {
      * could wake it again over the network (screen off and on go through the accessibility service instead).
      */
     private static final Set<Integer> KEYS = new HashSet<>(Arrays.asList(
-            3, 4, 19, 20, 21, 22, 23, 24, 25, 82, 85, 92, 93, 164, 187));
+            3, 4, 19, 20, 21, 22, 23, 24, 25, 82, 85, 92, 93, 164, 187,
+            224)); // 224 = WAKEUP, used only to light the screen; never SLEEP or POWER (they put a box in real standby)
     private static final String UNAUTHORIZED = "ARC is not allowed to use adb on this TV. Enable real keys again.";
 
     private static volatile int state = OFF;

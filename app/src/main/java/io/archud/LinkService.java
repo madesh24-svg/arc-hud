@@ -25,6 +25,12 @@ public class LinkService extends Service {
     /** Held while ARC LINK is on: without them an idle box suspends after the screen goes off and drops off Wi-Fi. */
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
+    /** True while the CPU lock is held: the TV looks off but stays reachable ("bridge" in the capability list). */
+    private static volatile boolean holding;
+
+    static boolean holding() {
+        return holding;
+    }
     private final Runnable check = new Runnable() {
         @Override
         public void run() {
@@ -35,6 +41,7 @@ public class LinkService extends Service {
                 return;
             }
             hold();
+            AdbKeeper.remember(LinkService.this);
             LinkServer.open(LinkService.this, true);
             main.postDelayed(this, CHECK_MS);
         }
@@ -88,12 +95,14 @@ public class LinkService extends Service {
             if (!wifi.isHeld()) {
                 wifi.acquire();
             }
+            holding = wake.isHeld();
         } catch (RuntimeException ignored) {
             // no power or Wi-Fi service: the link still works while the box is awake
         }
     }
 
     private void release() {
+        holding = false;
         try {
             if (wake != null && wake.isHeld()) {
                 wake.release();

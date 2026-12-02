@@ -13,9 +13,10 @@ import java.util.List;
 /**
  * What this TV can do, worked out by ARC itself from public Android facts, as a short comma-separated list that the
  * announcement and /state carry to every phone. Nothing here is typed in by anyone and nothing private is included.
- * Tokens: screenon (ARC can light the screen), mac (the TV can tell phones its hardware address, which network wake
- * needs), wifi or eth (how it is connected), cast (Google Cast is present), adb (real keys authorised), a11y (ARC remote
- * control switched on), sdkNN (Android version).
+ * Tokens: screenon (ARC offers the screen-on request), mac (the TV can tell phones its real hardware address, which
+ * network wake needs), bridge (the TV looks off but stays reachable: ARC holds its CPU lock), remote (the Google TV
+ * Remote Service is installed), secure (ARC holds WRITE_SECURE_SETTINGS), wifi or eth (how it is connected), cast
+ * (Google Cast is present), adb (real keys authorised), a11y (ARC remote control switched on), sdkNN (Android version).
  */
 final class Capabilities {
     private Capabilities() {
@@ -24,8 +25,17 @@ final class Capabilities {
     static String tokens(Context c) {
         List<String> t = new ArrayList<>();
         t.add("screenon");
-        if (!Announcer.mac().isEmpty()) {
+        if (Announcer.real(Announcer.mac())) {
             t.add("mac");
+        }
+        if (LinkService.holding()) {
+            t.add("bridge");
+        }
+        if (installed(c, "com.google.android.tv.remote.service")) {
+            t.add("remote");
+        }
+        if (AdbKeeper.permitted(c)) {
+            t.add("secure");
         }
         String link = link(c);
         if (!link.isEmpty()) {

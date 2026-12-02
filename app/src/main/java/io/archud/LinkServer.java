@@ -795,7 +795,8 @@ final class LinkServer {
     private void key(Socket s, String k, int n) throws IOException {
         // lighting the screen needs neither adb nor accessibility: ARC does it itself (this is the end of POWER ON)
         if ("screenon".equals(k)) {
-            reply(s, 200, "text/plain", ScreenControl.wake(app));
+            String woke = ScreenControl.wake(app);
+            reply(s, ScreenControl.DONE.equals(woke) ? 200 : 409, "text/plain", woke);
             return;
         }
         // real key presses for every app through the TV's own adb, once the user has tapped ALLOW for ARC's key

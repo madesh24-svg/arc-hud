@@ -20,6 +20,9 @@ import java.util.List;
  * address and the low addresses first: no address has to be known or stay the same, because only the sleeping TV's
  * chip answers for its own address. When the TV announces itself again, ARC on the TV is told to light the screen.
  * Measured on a Google TV in real standby: one such packet wakes it for about 6 seconds, long enough for this.
+ * Measured too: a TV that has settled into deep standby, or just lost mains power, has its Wi-Fi off and cannot be
+ * woken from the network at all; with ARC holding its keep-reachable lock the TV looks off but stays reachable, and
+ * the first step below is enough. The phone says "The TV is on" only when ARC reports that the screen really is on.
  */
 final class PowerOn {
     interface Say {
@@ -54,10 +57,18 @@ final class PowerOn {
     }
 
     private static void run(Context c, Say say) {
+        // 1. the TV is reachable (it looks off but ARC on it is listening): just ask it to light the screen
+        String[] now = Finder.status(c);
+        if (now != null && !"OFFLINE".equals(now[1])) {
+            say.say("Waking the TV...");
+            lightScreen(c, say);
+            return;
+        }
+        // 2. the TV is off the network: a network wake needs its real hardware address
         byte[] mac = mac(Store.tvMac(c));
         if (mac == null) {
-            say.say("This TV has not told the phone its hardware address, so the network cannot wake it. "
-                    + "Switch it on once with its own remote.");
+            say.say("The TV is not on the network and has not told this phone a hardware address, so it cannot be "
+                    + "woken from here. Switch it on once with its own remote; after that ARC keeps it reachable.");
             return;
         }
         byte[] packet = new byte[6 + 16 * 6];
@@ -113,6 +124,7 @@ final class PowerOn {
                 }
                 say.say("The TV answered: " + r.text);
                 return;
+
             } catch (IOException e) {
                 try {
                     Thread.sleep(700);
@@ -127,8 +139,9 @@ final class PowerOn {
 
     /** "aa:bb:cc:dd:ee:ff" to its 6 bytes, or null if it is not a hardware address. */
     static byte[] mac(String text) {
-        if (text == null || !text.matches("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")) {
-            return null;
+        if (text == null || !text.matches("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")
+                || text.equals("02:00:00:00:00:00") || text.equals("00:00:00:00:00:00")) {
+            return null; // not an address, or the placeholder Android 11+ hands out instead of the real one
         }
         byte[] b = new byte[6];
         String[] parts = text.split(":");

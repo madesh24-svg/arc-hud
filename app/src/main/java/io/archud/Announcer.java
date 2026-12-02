@@ -97,6 +97,9 @@ final class Announcer {
                     continue;
                 }
                 String m = hex(ni.getHardwareAddress());
+                if (!real(m)) {
+                    continue;
+                }
                 if ("wlan0".equals(ni.getName())) {
                     return m;
                 }
@@ -108,6 +111,11 @@ final class Announcer {
             // no interface information
         }
         return found;
+    }
+
+    /** Android 11 and later hand apps 02:00:00:00:00:00 (or zeros) instead of the real address: that is "unknown". */
+    static boolean real(String mac) {
+        return mac != null && !mac.isEmpty() && !"02:00:00:00:00:00".equals(mac) && !"00:00:00:00:00:00".equals(mac);
     }
 
     private static String hex(byte[] b) {
