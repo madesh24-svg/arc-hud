@@ -132,10 +132,16 @@ exemption list**. Exempt packages seen: Cast (`com.google.android.apps.mediashel
 the MediaTek TV service, GMS, **`com.google.android.tv.remote.service`**, Netflix. ARC is not exempt: its lock shows
 `DISABLED` and its port 8765 and announcements stop while the TV is asleep, whereas the Remote Service port 6466 stays
 open. That is why the official Google TV phone app can power the TV on and ARC could not.
-Proven fix: `settings put global low_power_standby_enabled 0` (needs `WRITE_SECURE_SETTINGS`): the lock is held again
-and 8765 answers while the TV is asleep. `AdbKeeper.keepReachable()` does this while ARC LINK is on and
-`releaseReachable()` puts the user's setting back when ARC LINK is turned off. Without that permission, an install
-cannot do it: use the Remote Service route (section 7).
+Proven fix when run from a computer: `adb shell settings put global low_power_standby_enabled 0`: the lock is held again
+and 8765 answers while the TV is asleep.
+
+**NOT WORKING YET inside the app:** `AdbKeeper.keepReachable()` is meant to make the same write from ARC (which holds
+`WRITE_SECURE_SETTINGS`), but on the Google TV the value stayed at 1 after 75 seconds (two check cycles) when it was set
+back to 1 by hand, so the app-side write did not take effect. No error is logged because the exceptions are swallowed.
+It is not known whether Android rejects that write for non-system apps or something resets it. Investigate first: log the
+result of `Settings.Global.putInt`, try `putString`, look at the `MANAGE_LOW_POWER_STANDBY` permission. Until it works,
+switch the setting off from a computer once per TV, or use the Remote Service route (section 7). The TV used for the
+tests was left with the setting at 0.
 
 ### 5.3 The Google TV Remote Service (protocol v2) from the LAN
 
@@ -239,7 +245,7 @@ STANDBY - TAP POWER ON), not UDP.
    background-launch exemption: `SYSTEM_ALERT_WINDOW`, or ARC being the default home), a full-screen-intent
    notification, CEC from an always-on box on the same HDMI chain (the box needs HDMI-CEC enabled; untested), vendor
    Wi-Fi remote protocols (the INNOQ's vendor remote sends `<phoneIp>&<androidKeycode>` as UDP broadcast text to port 10030).
-6. **Housekeeping**: update README (no background service claim), add an in-app "ARC isn't running on the TV, open it once"
+6. **Housekeeping**: make `AdbKeeper.keepReachable` really switch Low Power Standby off (section 5.2), update README (no background service claim), add an in-app "ARC isn't running on the TV, open it once"
    message when the TV answers ping but not ARC LINK, let ARC release its own lock for a real-standby test, and keep
    CI hardened (the Gradle retry on Maven 429 is in `.github/workflows/build.yml`).
 

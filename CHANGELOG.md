@@ -7,9 +7,9 @@ Release numbers follow the CI run (`build-N` = version 1.0.N).
   /state), the phone asks ARC over TCP (and scans its own network if the address moved) instead of relying on
   broadcasts, and only says the TV is on if the screen really came on.
 - Screen on without accessibility: wake lock, then the real WAKEUP key through ARC's own adb where allowed.
-- ARC keeps itself reachable while the TV sleeps: switches Android 14's Low Power Standby off (needs the
-  WRITE_SECURE_SETTINGS grant) and restores it when ARC LINK is off; a 15 minute watchdog restarts ARC LINK;
-  wireless debugging that was on before a power cut is restored at boot.
+- A 15 minute watchdog restarts ARC LINK; wireless debugging that was on before a power cut is restored at boot
+  (needs the WRITE_SECURE_SETTINGS grant). ARC also tries to switch Android 14's Low Power Standby off while the TV
+  sleeps; that did not take effect on the tested Google TV yet (see the handover, section 5.2).
 - Android 11+ placeholder hardware address 02:00:00:00:00:00 is treated as unknown.
 - Handover notes with all measurements and the plan: docs/HANDOVER_POWER_ON.md.
 

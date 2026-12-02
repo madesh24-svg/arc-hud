@@ -91,8 +91,9 @@ Push to `main`. CI builds both apps, signs them, and publishes a release `build-
 
 1. Turn on developer options (Settings, About, tap the build number) and network or wireless debugging; `adb connect <TV_IP>:5555`.
 2. In ARC on the phone, REMOTE, tap ENABLE REAL KEYS; on the TV tick "Always allow" **and check the box is ticked** before OK.
-3. Once, from a computer: `adb shell pm grant io.archud android.permission.WRITE_SECURE_SETTINGS`. After that ARC turns
-   Low Power Standby off while ARC LINK is on, and restores wireless debugging after a power cut.
+3. Once, from a computer: `adb shell pm grant io.archud android.permission.WRITE_SECURE_SETTINGS`. After that ARC restores
+   wireless debugging after a power cut. ARC is meant to switch Android 14's Low Power Standby off by itself, but that did not
+   take effect on the tested Google TV: for now run `adb shell settings put global low_power_standby_enabled 0` once.
 4. Read what the TV reports: POST `/state` with the PIN in header `X-Pin` to `http://<TV_IP>:8765/state`; look at
    `caps=` and `tvmac=` (empty on Android 11+ is normal).
 5. Test wake with `tools/wake_probe.py` and `tools/atv_remote.py` (environment variables are listed at the top of each
