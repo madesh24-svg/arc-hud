@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -256,16 +255,8 @@ public class ArcAccessibility extends AccessibilityService {
         return ok ? DONE : "Already at the end.";
     }
 
-    @SuppressWarnings("deprecation")
     private String wake() {
-        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm == null) {
-            return "No power service.";
-        }
-        PowerManager.WakeLock w = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-                | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "archud:wake");
-        w.acquire(3000);
-        return DONE;
+        return ScreenControl.wake(this);
     }
 
     private static AccessibilityNodeInfo firstFocusable(AccessibilityNodeInfo root) {

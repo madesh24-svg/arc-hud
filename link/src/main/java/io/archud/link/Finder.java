@@ -79,9 +79,11 @@ final class Finder {
             return;
         }
         String screen = f.length >= 7 && "standby".equals(f[6]) ? "standby" : "on";
-        SEEN.put(id, new String[] {ip, String.valueOf(System.currentTimeMillis()), screen, f[2]});
+        String caps = f.length >= 8 ? f[7] : "";
+        SEEN.put(id, new String[] {ip, String.valueOf(System.currentTimeMillis()), screen, f[2], caps});
         if (app != null) {
             Store.onAnnounce(app, id, f[2], ip, f[5]);
+            Store.setCaps(app, id, caps);
             adoptIfStale(id, f[2], ip, f[5]);
         }
     }
@@ -157,6 +159,16 @@ final class Finder {
         long age = (System.currentTimeMillis() - Long.parseLong(e[1])) / 1000;
         String state = age > 15 ? "OFFLINE" : "standby".equals(e[2]) ? "STANDBY" : "ON";
         return new String[] {e[3].isEmpty() ? name : e[3], state, String.valueOf(age)};
+    }
+
+    /** True if the paired TV announced itself at or after the given time (ms since 1970): it is up on the network. */
+    static boolean heardSince(Context c, long sinceMs) {
+        String id = Store.tvId(c);
+        if (id.isEmpty()) {
+            return false;
+        }
+        String[] e = SEEN.get(id);
+        return e != null && Long.parseLong(e[1]) >= sinceMs;
     }
 
     /**

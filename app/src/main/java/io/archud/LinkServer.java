@@ -90,8 +90,10 @@ final class LinkServer {
         // the service is what keeps the process alive when another app is in front
         if (wanted) {
             LinkService.start(app);
+            WatchdogJob.schedule(app);
         } else {
             LinkService.stop(app);
+            WatchdogJob.cancel(app);
         }
     }
 
@@ -490,6 +492,7 @@ final class LinkServer {
                 + "\ntvname=" + Announcer.name(app)
                 + "\ntvmac=" + Announcer.mac()
                 + "\nscreen=" + Announcer.screen(app)
+                + "\ncaps=" + Capabilities.tokens(app)
                 + "\nforeground=" + (front == null ? "" : front)
                 + "\nvolume=" + cur + "/" + max
                 + "\nmuted=" + (am.isStreamMute(AudioManager.STREAM_MUSIC) ? 1 : 0)
@@ -790,6 +793,11 @@ final class LinkServer {
      * n = presses for forward and rewind, percent for the volume.
      */
     private void key(Socket s, String k, int n) throws IOException {
+        // lighting the screen needs neither adb nor accessibility: ARC does it itself (this is the end of POWER ON)
+        if ("screenon".equals(k)) {
+            reply(s, 200, "text/plain", ScreenControl.wake(app));
+            return;
+        }
         // real key presses for every app through the TV's own adb, once the user has tapped ALLOW for ARC's key
         int adbCode = AdbClient.keycode(k);
         if (adbCode != 0 && AdbClient.authorized(app)) {

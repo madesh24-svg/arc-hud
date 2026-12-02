@@ -79,6 +79,8 @@ public class RemoteActivity extends JarvisActivity {
         col.addView(row(spacer(), key("DOWN", "navdown"), spacer()), Hud.stack(this));
         col.addView(row(key("VOL -", "voldown"), key("MUTE", "mute"), key("VOL +", "volup")), Hud.stack(this));
         col.addView(row(key("SCROLL UP", "scrollup"), key("SCROLL DOWN", "scrolldown")), Hud.stack(this));
+        col.addView(Hud.button(this, "POWER ON THE TV (OVER WI-FI)", Hud.GOLDEN, false, this::powerOn),
+                Hud.stack(this));
         col.addView(row(key("SCREEN OFF", "screenoff"), key("SCREEN ON", "screenon")), Hud.stack(this));
 
         textField = Hud.field(this, "Type here, then send it to the TV or search YouTube with it",
@@ -130,8 +132,8 @@ public class RemoteActivity extends JarvisActivity {
                 break;
             default:
                 tvLine.setTextColor(Hud.WARN);
-                tvLine.setText(name + "  OFFLINE"
-                        + ("-1".equals(s[2]) ? "" : " - LAST HEARD " + s[2] + " S AGO"));
+                tvLine.setText(name + "  OFFLINE - TAP POWER ON"
+                        + ("-1".equals(s[2]) ? "" : " (LAST HEARD " + s[2] + " S AGO)"));
                 break;
         }
     }
@@ -301,6 +303,15 @@ public class RemoteActivity extends JarvisActivity {
             return;
         }
         send("/adbenable", "");
+    }
+
+    /** Wakes a TV that is off: a network wake packet to every address of this Wi-Fi, then screen on from ARC. */
+    private void powerOn() {
+        if (!Store.paired(this)) {
+            status.setText("Pair with the TV first: go back and open the cog on the home screen.");
+            return;
+        }
+        PowerOn.start(getApplicationContext(), message -> runOnUiThread(() -> status.setText(message)));
     }
 
     private int dp(float v) {

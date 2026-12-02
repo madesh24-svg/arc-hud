@@ -166,6 +166,12 @@
             android:name=".LinkService"
             android:exported="false" />
 
+        <!-- Watchdog: every 15 minutes makes sure ARC LINK is still running when its switch is on. -->
+        <service
+            android:name=".WatchdogJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- REMOTE CONTROL: off until switched on by hand in Settings > Accessibility > Services. -->
         <service
             android:name=".ArcAccessibility"

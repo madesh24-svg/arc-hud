@@ -20,7 +20,7 @@ import java.util.Locale;
 /**
  * ARC ANNOUNCE: while ARC LINK is on, this TV tells the home network who it is every few seconds, so phones find it
  * again by its permanent ID however often the router changes its address. One small UDP broadcast on port 8766:
- * ARCLINK1|id|name|ip|port|mac|screen (screen = on or standby). It never carries the PIN or anything else private, and goes to the local network only.
+ * ARCLINK1|id|name|ip|port|mac|screen|caps (screen = on or standby, caps = what this TV can do, see Capabilities). It never carries the PIN or anything else private, and goes to the local network only.
  */
 final class Announcer {
     static final int PORT = 8766;
@@ -166,6 +166,7 @@ final class Announcer {
         String name = name(app);
         String mac = mac();
         String screen = screen(app);
+        String caps = Capabilities.tokens(app);
         Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
         while (ifs != null && ifs.hasMoreElements()) {
             NetworkInterface ni = ifs.nextElement();
@@ -178,7 +179,7 @@ final class Announcer {
                     continue;
                 }
                 String msg = "ARCLINK1|" + id + "|" + name + "|" + a.getHostAddress() + "|" + LinkServer.PORT
-                        + "|" + mac + "|" + screen;
+                        + "|" + mac + "|" + screen + "|" + caps;
                 byte[] data = msg.getBytes(StandardCharsets.UTF_8);
                 InetAddress directed = ia.getBroadcast();
                 try {

@@ -31,6 +31,19 @@ final class Store {
         return prefs(c).getString("tv_mac", "");
     }
 
+    /** What the paired TV said it can do (see ARC on the TV, Capabilities); empty until it has announced it. */
+    static String tvCaps(Context c) {
+        return prefs(c).getString("tv_caps", "");
+    }
+
+    /** Keeps the capability list of the paired TV; ignored for any other TV. */
+    static synchronized void setCaps(Context c, String id, String caps) {
+        SharedPreferences p = prefs(c);
+        if (id.equals(p.getString("tv_id", "")) && !caps.equals(p.getString("tv_caps", ""))) {
+            p.edit().putString("tv_caps", caps).apply();
+        }
+    }
+
     static String tvName(Context c) {
         return prefs(c).getString("tv_name", "");
     }
