@@ -37,6 +37,9 @@ final class Capabilities {
         if (AdbKeeper.permitted(c)) {
             t.add("secure");
         }
+        if (AdbKeeper.lowPowerStandbyOn(c)) {
+            t.add("lps"); // Low Power Standby is on: ARC itself may be cut off while the TV sleeps
+        }
         String link = link(c);
         if (!link.isEmpty()) {
             t.add(link);

@@ -7,11 +7,17 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
+import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * POWER ON for a TV that is off. The TV's own network chip stays awake and wakes the TV when it receives a magic
@@ -57,14 +63,21 @@ final class PowerOn {
     }
 
     private static void run(Context c, Say say) {
-        // 1. the TV is reachable (it looks off but ARC on it is listening): just ask it to light the screen
-        String[] now = Finder.status(c);
-        if (now != null && !"OFFLINE".equals(now[1])) {
+        // 1. the TV looks off but ARC on it is listening at the saved address: just ask it to light the screen.
+        //    (Asked directly over TCP: broadcast announcements do not reach every phone, so they are not relied on.)
+        if (answers(Store.host(c))) {
             say.say("Waking the TV...");
             lightScreen(c, say);
             return;
         }
-        // 2. the TV is off the network: a network wake needs its real hardware address
+        // 2. the router gave the TV another address: ask every address of this network and match the TV's ID
+        say.say("Looking for the TV...");
+        if (findByScan(c)) {
+            say.say("Waking the TV...");
+            lightScreen(c, say);
+            return;
+        }
+        // 3. the TV is off the network: a network wake needs its real hardware address
         byte[] mac = mac(Store.tvMac(c));
         if (mac == null) {
             say.say("The TV is not on the network and has not told this phone a hardware address, so it cannot be "
@@ -111,6 +124,67 @@ final class PowerOn {
         }
         say.say("The TV did not wake. Its network wake may be off: check the TV's Network standby or Wake on Wi-Fi "
                 + "setting, or use its own remote.");
+    }
+
+    /** True if ARC LINK answers at this address (so the TV is reachable there). */
+    private static boolean answers(String host) {
+        if (host == null || host.isEmpty() || !TvClient.isLocalIp(host)) {
+            return false;
+        }
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, TvClient.PORT), 1200);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Asks every address of this phone's network whether ARC LINK answers, then asks each one that does for its ID
+     * (with the saved PIN, one try each) and keeps the address of the paired TV. False if it is not found.
+     */
+    private static boolean findByScan(Context c) {
+        final String id = Store.tvId(c);
+        final List<String> targets = targets(Store.host(c));
+        if (id.isEmpty() || targets.isEmpty()) {
+            return false;
+        }
+        final ConcurrentLinkedQueue<String> open = new ConcurrentLinkedQueue<>();
+        ExecutorService pool = Executors.newFixedThreadPool(48);
+        for (final String ip : targets) {
+            pool.execute(() -> {
+                try (Socket s = new Socket()) {
+                    s.connect(new InetSocketAddress(ip, TvClient.PORT), 500);
+                    open.add(ip);
+                } catch (IOException ignored) {
+                    // nothing listening there
+                }
+            });
+        }
+        pool.shutdown();
+        try {
+            pool.awaitTermination(8, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        for (String ip : open) {
+            try {
+                TvClient.Reply r = TvClient.post(ip, "/state", Store.pin(c), "");
+                if (!r.ok()) {
+                    continue;
+                }
+                for (String line : r.text.split("\n")) {
+                    if (line.trim().equals("tvid=" + id)) {
+                        Store.adopt(c, id, Store.tvName(c), ip, Store.tvMac(c));
+                        return true;
+                    }
+                }
+            } catch (IOException ignored) {
+                // that one did not answer properly; try the next
+            }
+        }
+        return false;
     }
 
     /** The TV is on the network again: tell ARC on it to light the screen and keep itself reachable. */

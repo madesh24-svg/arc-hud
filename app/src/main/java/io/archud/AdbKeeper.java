@@ -51,6 +51,48 @@ final class AdbKeeper {
         }
     }
 
+    private static final String LPS = "low_power_standby_enabled";
+    private static final String LPS_WAS_ON = "lps_was_on";
+
+    /** True while Android's Low Power Standby is on: it cuts the network of apps like ARC while the TV is asleep. */
+    static boolean lowPowerStandbyOn(Context c) {
+        try {
+            return Settings.Global.getInt(c.getContentResolver(), LPS, 0) == 1;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Android 14 TVs cut the network and the wake locks of apps that are not on a short exemption list while the TV
+     * sleeps, so a phone could not reach ARC to turn the TV on. While ARC LINK is on, ARC switches that feature off
+     * (it needs WRITE_SECURE_SETTINGS) and remembers that it did; releaseReachable puts the user's setting back.
+     */
+    static void keepReachable(Context c) {
+        if (!permitted(c) || !lowPowerStandbyOn(c)) {
+            return;
+        }
+        try {
+            Prefs.get(c).edit().putBoolean(LPS_WAS_ON, true).apply();
+            Settings.Global.putInt(c.getContentResolver(), LPS, 0);
+        } catch (RuntimeException ignored) {
+            // the TV did not accept the change; ARC stays reachable only while the TV is awake
+        }
+    }
+
+    /** Gives back Low Power Standby if ARC was the one that switched it off. */
+    static void releaseReachable(Context c) {
+        if (!permitted(c) || !Prefs.get(c).getBoolean(LPS_WAS_ON, false)) {
+            return;
+        }
+        try {
+            Settings.Global.putInt(c.getContentResolver(), LPS, 1);
+            Prefs.get(c).edit().putBoolean(LPS_WAS_ON, false).apply();
+        } catch (RuntimeException ignored) {
+            // nothing more to do
+        }
+    }
+
     static boolean permitted(Context c) {
         return c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED;
     }

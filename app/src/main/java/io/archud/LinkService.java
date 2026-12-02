@@ -37,10 +37,12 @@ public class LinkService extends Service {
             boolean wanted = Prefs.get(LinkService.this).getBoolean(Prefs.LINK_ON, false);
             if (!wanted) {
                 release();
+                AdbKeeper.releaseReachable(LinkService.this);
                 stopSelf();
                 return;
             }
             hold();
+            AdbKeeper.keepReachable(LinkService.this);
             AdbKeeper.remember(LinkService.this);
             LinkServer.open(LinkService.this, true);
             main.postDelayed(this, CHECK_MS);
@@ -69,6 +71,7 @@ public class LinkService extends Service {
                 .build();
         startForeground(1, n);
         hold();
+        AdbKeeper.keepReachable(this);
         LinkServer.open(this, Prefs.get(this).getBoolean(Prefs.LINK_ON, false));
         main.removeCallbacks(check);
         main.postDelayed(check, CHECK_MS);

@@ -32,6 +32,8 @@ public class RemoteActivity extends JarvisActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile boolean polling;
     private volatile boolean busy;
+    /** When ARC on the TV last answered a request: that is the truest sign the TV is reachable. */
+    private volatile long tvAnsweredAt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,6 +116,9 @@ public class RemoteActivity extends JarvisActivity {
             tvLine.setText("");
             return;
         }
+        if (System.currentTimeMillis() - tvAnsweredAt < 6000) {
+            return; // the TV answered a moment ago; showState already says how it is
+        }
         String[] s = Finder.status(this);
         if (s == null) {
             tvLine.setTextColor(Hud.DIM);
@@ -128,7 +133,7 @@ public class RemoteActivity extends JarvisActivity {
                 break;
             case "STANDBY":
                 tvLine.setTextColor(Hud.GOLD);
-                tvLine.setText(name + "  STANDBY - TAP SCREEN ON TO WAKE IT");
+                tvLine.setText(name + "  STANDBY - TAP POWER ON");
                 break;
             default:
                 tvLine.setTextColor(Hud.WARN);
@@ -171,6 +176,7 @@ public class RemoteActivity extends JarvisActivity {
                 TvClient.Reply r = TvClient.post(host, "/state", pin, "");
                 if (r.ok()) {
                     final String text = r.text;
+                    tvAnsweredAt = System.currentTimeMillis();
                     runOnUiThread(() -> showState(text));
                 }
             } catch (IOException ignored) {
@@ -191,6 +197,10 @@ public class RemoteActivity extends JarvisActivity {
     }
 
     private void showState(String text) {
+        String tvName = value(text, "tvname");
+        boolean asleep = "standby".equals(value(text, "screen"));
+        tvLine.setTextColor(asleep ? Hud.GOLD : Hud.OK);
+        tvLine.setText((tvName.isEmpty() ? "TV" : tvName) + (asleep ? "  STANDBY - TAP POWER ON" : "  ON"));
         boolean module = !"0".equals(value(text, "module"));
         boolean paired = "1".equals(value(text, "paired"));
         pairButton.setVisibility(module ? View.VISIBLE : View.GONE);
